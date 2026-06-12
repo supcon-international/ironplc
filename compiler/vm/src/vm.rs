@@ -415,6 +415,14 @@ impl<'a> VmRunning<'a> {
         self.variables.store(index, Slot::from_i32(value))
     }
 
+    /// Writes a variable's raw 64-bit slot value. Mirror of
+    /// `read_variable_raw`: the slot is stored verbatim, so callers can
+    /// round-trip LREAL / LINT / ULINT / LWORD values without the
+    /// 32-bit truncation that `write_variable` imposes.
+    pub fn write_variable_raw(&mut self, index: VarIndex, value: u64) -> Result<(), Trap> {
+        self.variables.store(index, Slot::from_u64(value))
+    }
+
     /// Returns a reference to the data region.
     pub fn data_region(&self) -> &[u8] {
         self.data_region
