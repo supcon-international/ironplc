@@ -505,6 +505,27 @@ pub(crate) fn compile_user_function_block(
     let mut current_index = VarIndex::new(var_offset);
     for decl in &field_decls {
         if let Some(id) = decl.identifier.symbolic_id() {
+            // A field that is itself a function block instance (nested FB,
+            // e.g. a TON inside a user FB) has no per-instance storage
+            // model yet: instances are allocated in the data region only
+            // for PROGRAM/global declarations. Reject it here with a
+            // pointed message instead of failing later at the call site
+            // with a generic todo.
+            if let InitialValueAssignmentKind::FunctionBlock(fb_init) = &decl.initializer {
+                return Err(Diagnostic::problem(
+                    Problem::NotImplemented,
+                    Label::span(
+                        decl.identifier.span(),
+                        format!(
+                            "'{}' instantiates function block '{}' inside FUNCTION_BLOCK '{}': \
+                             nested function block instances are not supported yet — declare \
+                             the instance in the calling PROGRAM and pass its inputs/outputs \
+                             through VAR_INPUT / VAR_OUTPUT",
+                            id, fb_init.type_name, fb_decl.name.name
+                        ),
+                    ),
+                ));
+            }
             ctx.variables.insert(id.clone(), current_index);
             match &decl.initializer {
                 InitialValueAssignmentKind::Simple(simple) => {
