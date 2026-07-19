@@ -414,7 +414,15 @@ fn compile_program_with_functions(
     // register themselves at the end of `compile_user_function`). Per
     // IEC 61131-3 functions cannot instantiate FBs, so they don't require FB
     // bodies to have been compiled first.
-    for (next_function_id, func_decl) in (2_u16..).zip(func_decls.iter()) {
+    //
+    // User FUNCTION ids start AFTER the FB function ids handed out by the
+    // pre-scan above (FBs occupy 2..2+num_fbs). The container's function
+    // directory is positional — `get_function(id)` indexes the entry vector
+    // by id — and FB bodies are added to the builder before user functions,
+    // so the id ranges must mirror that order. When both ranges started at
+    // 2, `CALL` on a user function executed an FB body's bytecode instead.
+    let user_function_id_base = 2 + fb_decls.len() as u16;
+    for (next_function_id, func_decl) in (user_function_id_base..).zip(func_decls.iter()) {
         let compiled = compile_user_function(
             func_decl,
             next_function_id,
